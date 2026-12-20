@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Knob — Control Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#141210; --panel:#1d1a17; --panel2:#24201c; --line:#3a332c; --text:#efe7de; --dim:#9b8f82; --faint:#5f564d;
+  --orange:#ff6a1a; --orange2:#ffb37d; --green:#7bd88f; --red:#ff5d5d; --blue:#7cc4ff;
+  --mono:'JetBrains Mono',ui-monospace,monospace; --sans:'Space Grotesk',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;
+  background-image:radial-gradient(circle at 20% -10%,#2a1d12 0,transparent 45%),repeating-linear-gradient(0deg,transparent 0 23px,#ffffff05 23px 24px);}
+header{display:flex;align-items:center;gap:18px;padding:18px 28px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand b{font-size:22px;letter-spacing:.5px}
+.brand span{font-family:var(--mono);font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:2px}
+.spacer{flex:1}
+.pill{font-family:var(--mono);font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--dim);display:flex;align-items:center;gap:8px}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--faint);display:inline-block}
+.pill.on i{background:var(--green);box-shadow:0 0 10px var(--green)}
+.pill.demo i{background:var(--blue)}
+button{font-family:var(--sans);font-size:14px;font-weight:500;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 16px;cursor:pointer;transition:.15s}
+button:hover{border-color:var(--orange);color:#fff}
+button.primary{background:var(--orange);border-color:var(--orange);color:#1a0d04}
+button.primary:hover{background:#ff8340}
+button.ghost{background:transparent}
+button.danger:hover{border-color:var(--red);color:var(--red)}
+button:disabled{opacity:.4;cursor:not-allowed}
+main{display:grid;grid-template-columns:minmax(360px,440px) 1fr;gap:22px;padding:22px 28px 40px;max-width:1400px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.card h2{margin:0 0 14px;font-size:13px;font-family:var(--mono);font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:10px}
+.card h2 em{font-style:normal;color:var(--orange);font-size:11px;letter-spacing:1px}
+.left{display:flex;flex-direction:column;gap:22px}
+.right{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-content:start}
+.span2{grid-column:span 2}
+/* dial */
+.dialwrap{position:relative;display:flex;justify-content:center;padding:6px 0 4px}
+#dial{width:100%;max-width:340px;cursor:ns-resize;user-select:none}
+#knob{transition:transform .12s ease-out;transform-origin:170px 170px}
+#pressRing{transition:opacity .15s,r .15s}
+.readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.ro{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ro small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:1.5px;color:var(--faint);text-transform:uppercase}
+.ro b{font-family:var(--mono);font-size:18px;font-weight:600}
+.lastact{margin-top:14px;text-align:center;font-family:var(--mono);font-size:13px;color:var(--dim);min-height:20px}
+.lastact b{color:var(--orange)}
+/* bays */
+.bays{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.bay{position:relative;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--panel2);cursor:pointer;transition:.15s;overflow:hidden}
+.bay:hover{border-color:var(--orange2)}
+.bay .num{font-family:var(--mono);font-size:34px;font-weight:600;color:var(--faint);line-height:1}
+.bay .nm{font-size:13px;margin-top:8px;color:var(--dim)}
+.bay .st{font-family:var(--mono);font-size:11px;margin-top:6px;color:var(--faint)}
+.bay.active{border-color:var(--orange);background:linear-gradient(160deg,#3a2112,var(--panel2) 60%)}
+.bay.active .num{color:var(--orange)}
+.bay.active .st{color:var(--orange2)}
+.bay .dots{position:absolute;right:12px;top:14px;display:flex;gap:4px}
+.bay .dots i{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.bay.active .dots i{background:var(--orange)}
+/* gesture map */
+.gmap{display:flex;flex-direction:column;gap:8px}
+.grow{display:grid;grid-template-columns:44px 1fr 150px 34px;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--panel2);border:1px solid transparent;transition:.2s}
+.grow.flash{border-color:var(--orange);background:#33200f}
+.glyph{width:40px;height:30px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;color:var(--orange2);border:1px dashed var(--line);border-radius:8px}
+.grow .lbl{font-size:14px}
+.grow .lbl small{display:block;color:var(--faint);font-size:11px;font-family:var(--mono)}
+select,input[type=text]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-family:var(--mono);font-size:12px}
+select:focus,input:focus{outline:none;border-color:var(--orange)}
+.iconbtn{padding:6px 0;width:34px;font-size:12px;font-family:var(--mono)}
+/* tuning */
+.tune{display:flex;flex-direction:column;gap:16px}
+.trow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+.trow label{font-size:14px}
+.trow label small{display:block;font-size:11px;color:var(--faint);font-family:var(--mono)}
+.trow output{font-family:var(--mono);font-size:13px;color:var(--orange2);min-width:64px;text-align:right}
+.trow input[type=range]{grid-column:span 2;width:100%;accent-color:var(--orange)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 12px;background:transparent;font-family:var(--mono);font-size:12px}
+.seg button.on{background:var(--orange);color:#1a0d04}
+.switch{position:relative;width:42px;height:24px;border-radius:12px;background:var(--line);cursor:pointer;transition:.2s;border:0;padding:0}
+.switch::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--text);transition:.2s}
+.switch.on{background:var(--orange)}
+.switch.on::after{left:21px;background:#1a0d04}
+/* tape */
+#tape{height:210px;overflow:auto;font-family:var(--mono);font-size:12px;line-height:1.7;background:var(--bg);border-radius:12px;padding:10px 12px;border:1px solid var(--line)}
+#tape div{display:flex;gap:10px;white-space:nowrap}
+#tape time{color:var(--faint)}
+#tape .k{width:66px;color:var(--dim)}
+#tape .turn{color:var(--orange2)} #tape .press{color:var(--blue)} #tape .gesture{color:var(--green)} #tape .sys{color:var(--dim)} #tape .err{color:var(--red)} #tape .log{color:#d9b8ff}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:6px;background:#3a2112;color:var(--orange2);display:none}
+.badge.show{display:inline-block}
+.overlay{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:9}
+.overlay.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px;max-width:440px}
+.modal h3{margin:0 0 8px}
+.modal p{color:var(--dim);font-size:14px;line-height:1.6}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:28px}.wifiinfo{font-size:13px;line-height:1.7;color:var(--dim);background:var(--panel2);border:1px dashed var(--line);border-radius:12px;padding:12px 14px}.wifiinfo b{color:var(--orange2)}
+.note{font-size:12px;color:var(--faint);font-family:var(--mono);line-height:1.6}
+@media (max-width:1000px){main{grid-template-columns:1fr}.right{grid-template-columns:1fr}.span2{grid-column:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>Media Knob</b><span>control deck</span></div>
+  <div class="spacer"></div>
+  <div class="pill" id="linkPill"><i></i><span id="linkTxt">not connected</span></div>
+  <button class="ghost" id="demoBtn">Demo</button>
+  <button class="primary" id="connectBtn">Connect USB</button>
+</header>
+
+<main>
+  <section class="left">
+    <div class="card">
+      <h2>Live knob <em id="fwTxt"></em></h2>
+      <div class="dialwrap">
+        <svg id="dial" viewBox="0 0 340 340" aria-label="Live knob view">
+          <circle cx="170" cy="170" r="160" fill="none" stroke="#2c2622" stroke-width="1"/>
+          <g id="ticks"></g>
+          <path id="meter" fill="none" stroke="#ff6a1a" stroke-width="6" stroke-linecap="round"/>
+          <circle id="pressRing" cx="170" cy="170" r="118" fill="none" stroke="#7cc4ff" stroke-width="3" opacity="0"/>
+          <g id="knob">
+            <circle cx="170" cy="170" r="104" fill="#0f0d0c" stroke="#3a332c"/>
+            <g id="knurl"></g>
+            <circle cx="170" cy="170" r="84" fill="#1b1714" stroke="#2f2925"/>
+            <circle cx="170" cy="170" r="70" fill="#211c18"/>
+            <circle cx="170" cy="112" r="6" fill="#ff6a1a"/>
+          </g>
+          <text id="volTxt" x="170" y="178" text-anchor="middle" fill="#efe7de" font-family="JetBrains Mono" font-size="26" font-weight="600">0</text>
+          <text x="170" y="200" text-anchor="middle" fill="#5f564d" font-family="JetBrains Mono" font-size="10" letter-spacing="2">NET STEPS</text>
+        </svg>
+      </div>
+      <div class="lastact" id="lastAct">turn or press the knob</div>
+      <div class="readouts">
+        <div class="ro"><small>bluetooth</small><b id="roBle">—</b></div>
+        <div class="ro"><small>uptime</small><b id="roUp">—</b></div>
+        <div class="ro"><small>reports</small><b id="roSent">—</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Event tape</h2>
+      <div id="tape"></div>
+    </div>
+  </section>
+
+  <section class="right">
+    <div class="card span2">
+      <h2>Device bays <em>hold 1 s on the knob, or click a bay</em></h2>
+      <div class="bays" id="bays"></div>
+    </div>
+
+    <div class="card">
+      <h2>Gesture map</h2>
+      <div class="gmap" id="gmap"></div>
+    </div>
+
+    <div class="card">
+      <h2>Tuning <span class="badge" id="dirty">unsaved</span></h2>
+      <div class="tune">
+        <div class="trow"><label>Bluetooth name<small>slot number is added at the end</small></label><output id="nameOut"></output>
+          <input type="text" id="name" maxlength="20" style="grid-column:span 2"></div>
+        <div class="trow"><label>Steps per click<small>match your encoder's detents</small></label>
+          <div class="seg" id="steps"></div></div>
+        <div class="trow"><label>Reverse direction<small>flip clockwise / counter-clockwise</small></label>
+          <button class="switch" id="reverse" aria-label="Reverse direction"></button></div>
+        <div class="trow"><label>Volume step size<small>reports sent per click</small></label><output id="repeatOut"></output>
+          <input type="range" id="repeat" min="1" max="5" step="1"></div>
+        <div class="trow"><label>Multi-click window</label><output id="gapOut"></output>
+          <input type="range" id="gap" min="150" max="1000" step="25"></div>
+        <div class="trow"><label>Long-press time<small>switches device bay</small></label><output id="longOut"></output>
+          <input type="range" id="long" min="500" max="3000" step="100"></div>
+        <div class="trow"><label>Sleep when connected<small>0 = never</small></label><output id="sleepConnOut"></output>
+          <input type="range" id="sleep_conn" min="0" max="120" step="1"></div>
+        <div class="trow"><label>Sleep when not connected<small>0 = never</small></label><output id="sleepIdleOut"></output>
+          <input type="range" id="sleep_idle" min="0" max="60" step="1"></div>
+        <div class="trow"><label>LED blinks<small>slot / connect feedback</small></label>
+          <button class="switch" id="led" aria-label="LED blinks"></button></div>
+      </div>
+    </div>
+
+    <div class="card span2">
+      <h2>Wireless panel <em id="wifiState">off</em></h2>
+      <div class="wgrid">
+        <div class="tune">
+          <div class="trow"><label>Home Wi-Fi name<small>optional — lets you open http://mediaknob.local</small></label><span></span>
+            <input type="text" id="ssid" maxlength="32" style="grid-column:span 2" placeholder="leave empty to use the knob's own Wi-Fi"></div>
+          <div class="trow"><label>Home Wi-Fi password<small id="passHint"></small></label><span></span>
+            <input type="text" id="pass" maxlength="64" style="grid-column:span 2" placeholder="••••••••"></div>
+          <div class="actions"><button id="wifiSaveBtn">Save Wi-Fi</button><button id="wifiOnBtn">Turn Wi-Fi on now</button></div>
+        </div>
+        <div class="tune">
+          <div class="trow"><label>Wi-Fi on at startup<small>uses more battery</small></label>
+            <button class="switch" id="wifi_always" aria-label="Wi-Fi on at startup"></button></div>
+          <div class="trow"><label>Auto-off after no web use<small>0 = never</small></label><output id="wifiOffOut"></output>
+            <input type="range" id="wifi_off" min="0" max="60" step="1"></div>
+          <div class="wifiinfo" id="wifiInfo">Click the knob <b>4 times</b> to turn the wireless panel on. Join Wi-Fi <b>MediaKnob-xxxx</b> (password <b>mediaknob</b>) and open <b>http://192.168.4.1</b>.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card span2">
+      <h2>Knob</h2>
+      <div class="actions">
+        <button class="primary" id="saveBtn">Save to knob</button>
+        <button id="reloadBtn">Reload from knob</button>
+        <button id="blinkBtn">Blink LED</button>
+        <button id="defaultsBtn">Restore defaults</button>
+        <button id="rebootBtn">Restart</button>
+        <span class="spacer"></span>
+        <button class="danger" id="forgetBtn">Forget all pairings</button>
+      </div>
+      <p class="note" style="margin:14px 0 0">Changes apply live; press <b>Save to knob</b> to keep them after a restart. A name change shows up after a restart. The knob never sleeps while this page is connected. 4 clicks on the knob turns the wireless panel on or off.</p>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay"><div class="modal">
+  <h3 id="mTitle"></h3><p id="mText"></p>
+  <div class="actions" style="justify-content:flex-end"><button id="mNo">Cancel</button><button class="primary" id="mYes">Confirm</button></div>
+</div></div>
+
+<script>
+const ACTIONS_DEFAULT=["none","vol_up","vol_down","mute","play_pause","next","prev","stop","fast_fwd","rewind"];
+const ACTION_LABEL={none:"Nothing",vol_up:"Volume up",vol_down:"Volume down",mute:"Mute",play_pause:"Play / pause",next:"Next track",prev:"Previous track",stop:"Stop",fast_fwd:"Fast forward",rewind:"Rewind"};
+const GESTURES=[
+  {k:"turn_cw",g:"↻",l:"Turn right",s:"each click"},
+  {k:"turn_ccw",g:"↺",l:"Turn left",s:"each click"},
+  {k:"click1",g:"•",l:"Click",s:"press once"},
+  {k:"click2",g:"••",l:"Double click",s:"two quick presses"},
+  {k:"click3",g:"•••",l:"Triple click",s:"three quick presses"},
+  {k:"hold_cw",g:"▼↻",l:"Hold + turn right",s:"press and rotate"},
+  {k:"hold_ccw",g:"▼↺",l:"Hold + turn left",s:"press and rotate"},
+];
+const $=id=>document.getElementById(id);
+let port=null,writer=null,reader=null,demo=false,cfg=null,status={},actions=ACTIONS_DEFAULT,netSteps=0,angle=0,meter=[];
+
+/* ---------- dial drawing ---------- */
+(function drawDial(){
+  let t="",k="";
+  for(let i=0;i<60;i++){const a=i*6*Math.PI/180,r1=i%5?150:144,r2=156;
+    t+=`<line x1="${170+r1*Math.sin(a)}" y1="${170-r1*Math.cos(a)}" x2="${170+r2*Math.sin(a)}" y2="${170-r2*Math.cos(a)}" stroke="${i%5?'#3a332c':'#6b5f53'}" stroke-width="${i%5?1:2}"/>`;}
+  for(let i=0;i<36;i++){const a=i*10*Math.PI/180;
+    k+=`<line x1="${170+88*Math.sin(a)}" y1="${170-88*Math.cos(a)}" x2="${170+102*Math.sin(a)}" y2="${170-102*Math.cos(a)}" stroke="#2f2925" stroke-width="3"/>`;}
+  $("ticks").innerHTML=t;$("knurl").innerHTML=k;
+})();
+function arc(deg){deg=Math.max(-359.9,Math.min(359.9,deg));if(Math.abs(deg)<0.5)return"";
+  const r=134,s=-Math.PI/2,e=s+deg*Math.PI/180,large=Math.abs(deg)>180?1:0,sw=deg>0?1:0;
+  return `M${170+r*Math.cos(s)} ${170+r*Math.sin(s)} A${r} ${r} 0 ${large} ${sw} ${170+r*Math.cos(e)} ${170+r*Math.sin(e)}`;}
+function turn(d){netSteps+=d;angle+=d*18;$("knob").style.transform=`rotate(${angle}deg)`;
+  $("volTxt").textContent=(netSteps>0?"+":"")+netSteps;$("meter").setAttribute("d",arc(netSteps*12));}
+function press(on){const r=$("pressRing");r.setAttribute("opacity",on?1:0);r.setAttribute("r",on?124:118);}
+
+/* ---------- tape ---------- */
+function tape(kind,key,msg){const d=document.createElement("div");const t=new Date().toTimeString().slice(0,8);
+  d.innerHTML=`<time>${t}</time><span class="k ${kind}">${key}</span><span>${msg}</span>`;$("tape").prepend(d);
+  while($("tape").children.length>200)$("tape").lastChild.remove();}
+
+/* ---------- UI building ---------- */
+function buildBays(){const box=$("bays");box.innerHTML="";
+  for(let i=0;i<3;i++){const b=document.createElement("div");b.className="bay"+(status.slot===i?" active":"");
+    const nm=(cfg?cfg.name:"Media Knob")+" "+(i+1);
+    b.innerHTML=`<div class="dots">${"<i></i>".repeat(i+1)}</div><div class="num">0${i+1}</div><div class="nm">${nm}</div>
+      <div class="st">${status.slot===i?(status.conn?"● connected":"○ advertising"):"standby"}</div>`;
+    b.onclick=()=>{if(status.slot===i)return;confirmBox("Switch to bay "+(i+1)+"?","The knob restarts as “"+nm+"” and reconnects to whatever is paired in that bay.",()=>{send("SLOT "+i);if(demo){status.slot=i;status.conn=false;refresh();tape("sys","slot","bay "+(i+1));}});};
+    box.appendChild(b);}}
+function buildMap(){const box=$("gmap");box.innerHTML="";
+  GESTURES.forEach(g=>{const row=document.createElement("div");row.className="grow";row.id="g_"+g.k;
+    const opts=actions.map(a=>`<option value="${a}">${ACTION_LABEL[a]||a}</option>`).join("");
+    row.innerHTML=`<div class="glyph">${g.g}</div><div class="lbl">${g.l}<small>${g.s}</small></div>
+      <select data-k="${g.k}">${opts}</select><button class="iconbtn" title="Send this action now">▶</button>`;
+    const sel=row.querySelector("select");if(cfg&&cfg.map)sel.value=cfg.map[g.k];
+    sel.onchange=()=>{set(g.k,sel.value);if(cfg)cfg.map[g.k]=sel.value;};
+    row.querySelector("button").onclick=()=>{send("TEST "+sel.value);tape("sys","test",ACTION_LABEL[sel.value]);};
+    box.appendChild(row);});}
+function buildSteps(){const s=$("steps");s.innerHTML="";[1,2,4].forEach(n=>{const b=document.createElement("button");b.textContent=n;
+  if(cfg&&cfg.steps==n)b.className="on";b.onclick=()=>{cfg.steps=n;set("steps",n);buildSteps();};s.appendChild(b);});}
+const fmtMs=v=>v+" ms",fmtMin=v=>v==0?"never":v+" min";
+function bindRange(id,key,fmt,outId){const el=$(id);el.oninput=()=>{$(outId).textContent=fmt(+el.value);};
+  el.onchange=()=>{if(!cfg)return;cfg[key]=+el.value;set(key,el.value);};}
+function bindSwitch(id,key){$(id).onclick=()=>{if(!cfg)return;cfg[key]=cfg[key]?0:1;$(id).classList.toggle("on",!!cfg[key]);set(key,cfg[key]);};}
+bindRange("repeat","repeat",v=>"×"+v,"repeatOut");bindRange("gap","gap",fmtMs,"gapOut");bindRange("long","long",fmtMs,"longOut");
+bindRange("sleep_conn","sleep_conn",fmtMin,"sleepConnOut");bindRange("sleep_idle","sleep_idle",fmtMin,"sleepIdleOut");
+bindSwitch("reverse","reverse");bindSwitch("led","led");bindSwitch("wifi_always","wifi_always");
+bindRange("wifi_off","wifi_off",fmtMin,"wifiOffOut");
+$("wifiSaveBtn").onclick=()=>{if(!cfg)return;send("SET ssid "+$("ssid").value.trim());if($("pass").value)send("SET pass "+$("pass").value);send("SAVE");$("pass").value="";tape("sys","wifi","home Wi-Fi saved — applies next time Wi-Fi turns on");};
+$("wifiOnBtn").onclick=()=>{send(status.wifi?"WIFI 0":"WIFI 1");};
+$("name").onchange=()=>{if(!cfg)return;const v=$("name").value.trim().replace(/["\\]/g,"").slice(0,20)||"Media Knob";cfg.name=v;set("name",v);buildBays();$("nameOut").textContent="restart to apply";};
+
+function applyCfg(){if(!cfg)return;$("name").value=cfg.name;$("nameOut").textContent="";
+  const r=(id,v,out,fmt)=>{$(id).value=v;$(out).textContent=fmt(+v);};
+  r("repeat",cfg.repeat,"repeatOut",v=>"×"+v);r("gap",cfg.gap,"gapOut",fmtMs);r("long",cfg.long,"longOut",fmtMs);
+  r("sleep_conn",cfg.sleep_conn,"sleepConnOut",fmtMin);r("sleep_idle",cfg.sleep_idle,"sleepIdleOut",fmtMin);
+  $("reverse").classList.toggle("on",!!cfg.reverse);$("wifi_always").classList.toggle("on",!!cfg.wifi_always);
+  r("wifi_off",cfg.wifi_off??10,"wifiOffOut",fmtMin);$("ssid").value=cfg.ssid||"";$("passHint").textContent=cfg.has_pass?"saved — type to replace":"";$("led").classList.toggle("on",!!cfg.led);buildSteps();buildMap();buildBays();}
+function refresh(){buildBays();$("roBle").textContent=status.conn?"linked":"waiting";$("roBle").style.color=status.conn?"var(--green)":"var(--dim)";
+  if(status.up!=null){const u=status.up;$("roUp").textContent=u>3600?Math.floor(u/3600)+"h "+Math.floor(u%3600/60)+"m":Math.floor(u/60)+"m "+(u%60)+"s";}
+  if(status.sent!=null)$("roSent").textContent=status.sent;
+  if(status.wifi!=null){$("wifiState").textContent=status.wifi?"on":"off";$("wifiOnBtn").textContent=status.wifi?"Turn Wi-Fi off":"Turn Wi-Fi on now";
+    if(status.wifi)$("wifiInfo").innerHTML=`Join Wi-Fi <b>${status.ap}</b> (password <b>mediaknob</b>) and open <b>http://${status.apip}</b>`+(status.ip?`<br>or on your home network: <b>http://${status.ip}</b> / <b>http://mediaknob.local</b>`:"");}if(status.fw)$("fwTxt").textContent="fw "+status.fw;}
+function setLink(state,txt){const p=$("linkPill");p.className="pill "+state;$("linkTxt").textContent=txt;}
+function markDirty(on){$("dirty").classList.toggle("show",on);}
+
+/* ---------- device messages ---------- */
+function flashGesture(k){const r=$("g_"+k);if(!r)return;r.classList.add("flash");setTimeout(()=>r.classList.remove("flash"),350);}
+function onMsg(m){
+  if(m.cfg){cfg=m;if(m.actions)actions=m.actions;applyCfg();return;}
+  if(m.st){status=m;refresh();return;}
+  if(m.ok){tape("sys","ok",m.ok);if(m.ok==="saved")markDirty(false);return;}
+  if(m.ev==="turn"){turn(m.v);tape("turn","turn",(m.v>0?"right ":"left ")+Math.abs(m.v));}
+  else if(m.ev==="press"){press(!!m.v);tape("press","press",m.v?"down":"up");}
+  else if(m.ev==="hold"){tape("press","hold","long-press armed — release to switch bay");}
+  else if(m.ev==="gesture"){flashGesture(m.g);const lbl=ACTION_LABEL[m.a]||m.a;$("lastAct").innerHTML=`${GESTURES.find(x=>x.k===m.g)?.l||m.g} → <b>${lbl}</b>${m.n>1?" ×"+m.n:""}`;
+    tape("gesture","action",lbl+(m.n>1?" ×"+m.n:"")+(status.conn?"":"  (not sent — no Bluetooth link)"));}
+  else if(m.ev==="conn"){status.conn=!!m.v;refresh();tape("sys","ble",m.v?"host connected":"host disconnected");}
+  else if(m.ev==="log"){tape("log","knob",m.msg);}
+  else if(m.ev==="slot"){tape("sys","slot","switching to bay "+(m.v+1)+"…");}
+}
+
+/* ---------- serial ---------- */
+const ON_KNOB=location.protocol==="http:";
+let cmdChain=Promise.resolve();
+async function send(line){if(demo)return;
+  if(ON_KNOB){cmdChain=cmdChain.then(()=>fetch("/api/cmd?c="+encodeURIComponent(line)).catch(e=>tape("err","wifi",e.message)));return;}
+  if(!writer)return;try{await writer.write(new TextEncoder().encode(line+"\n"));}catch(e){tape("err","error",e.message);}}
+let evSeq=0,lost=0;
+async function pollKnob(){try{const r=await fetch("/api/ev?since="+evSeq,{cache:"no-store"});const j=await r.json();evSeq=j.next;
+    j.lines.forEach(m=>onMsg(m));if(lost){lost=0;setLink("on","Wi-Fi connected");}}
+  catch(e){if(!lost++)setLink("","knob unreachable");}setTimeout(pollKnob,lost?1500:300);}
+function set(k,v){send("SET "+k+" "+v);markDirty(true);}
+async function connect(){
+  if(!("serial" in navigator)){confirmBox("Browser not supported","Open this page in Chrome or Edge on a computer — they support USB serial (Web Serial). Firefox and Safari don't.",null);return;}
+  try{
+    port=await navigator.serial.requestPort({filters:[{usbVendorId:0x303a}]}).catch(()=>navigator.serial.requestPort());
+    await port.open({baudRate:115200});
+    try{await port.setSignals({dataTerminalReady:true,requestToSend:false});}catch(e){}
+    writer=port.writable.getWriter();demo=false;setLink("on","USB connected");$("connectBtn").textContent="Disconnect";
+    tape("sys","usb","connected");readLoop();setTimeout(()=>send("GET"),400);
+  }catch(e){tape("err","error",e.message);}
+}
+async function disconnect(){try{reader&&await reader.cancel();}catch(e){}try{writer&&writer.releaseLock();}catch(e){}
+  try{port&&await port.close();}catch(e){}port=writer=reader=null;setLink("","not connected");$("connectBtn").textContent="Connect USB";tape("sys","usb","disconnected");}
+async function readLoop(){let buf="";const dec=new TextDecoder();
+  while(port&&port.readable){reader=port.readable.getReader();
+    try{while(true){const {value,done}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});
+      let i;while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
+        if(line.startsWith("{")){try{onMsg(JSON.parse(line));}catch(e){}}}}}
+    catch(e){tape("err","usb",e.message);}finally{reader.releaseLock();}
+    if(!port)break;await new Promise(r=>setTimeout(r,500));}
+}
+navigator.serial&&navigator.serial.addEventListener("disconnect",()=>{if(port){port=writer=reader=null;setLink("","knob unplugged");$("connectBtn").textContent="Connect USB";tape("err","usb","knob unplugged or restarting — reconnect");}});
+
+/* ---------- demo mode ---------- */
+let pressT=0,clicks=0,clickTimer=null;
+function demoGesture(g,n=1){onMsg({ev:"gesture",g,a:cfg.map[g],n});status.sent+=n;refresh();}
+function startDemo(){demo=true;if(port)disconnect();setLink("demo","demo — scroll / click the dial");
+  cfg={cfg:1,name:"Media Knob",reverse:0,steps:4,repeat:1,gap:350,long:1000,sleep_conn:10,sleep_idle:3,led:1,map:{turn_cw:"vol_up",turn_ccw:"vol_down",click1:"play_pause",click2:"next",click3:"prev",hold_cw:"next",hold_ccw:"prev"}};
+  status={st:1,fw:"demo",slot:0,conn:true,up:0,sent:0};applyCfg();refresh();tape("sys","demo","scroll on the dial to turn, click it to press");}
+setInterval(()=>{if(demo){status.up++;refresh();}},1000);
+$("dial").addEventListener("wheel",e=>{if(!demo)return;e.preventDefault();const d=e.deltaY<0?1:-1;onMsg({ev:"turn",v:d});
+  demoGesture(pressT?(d>0?"hold_cw":"hold_ccw"):(d>0?"turn_cw":"turn_ccw"),pressT?1:cfg.repeat);if(pressT)pressT=-1;},{passive:false});
+$("dial").addEventListener("mousedown",()=>{if(!demo)return;pressT=Date.now();onMsg({ev:"press",v:1});});
+window.addEventListener("mouseup",()=>{if(!demo||!pressT)return;const held=pressT>0?Date.now()-pressT:0;const turned=pressT<0;pressT=0;onMsg({ev:"press",v:0});
+  if(turned)return;if(held>=cfg.long){status.slot=(status.slot+1)%3;refresh();tape("sys","slot","bay "+(status.slot+1));return;}
+  clicks++;clearTimeout(clickTimer);clickTimer=setTimeout(()=>{demoGesture(clicks===1?"click1":clicks===2?"click2":"click3");clicks=0;},cfg.gap);});
+
+/* ---------- buttons ---------- */
+function confirmBox(t,txt,yes){$("mTitle").textContent=t;$("mText").textContent=txt;$("overlay").classList.add("show");
+  $("mYes").style.display=yes?"":"none";$("mNo").textContent=yes?"Cancel":"OK";
+  $("mYes").onclick=()=>{$("overlay").classList.remove("show");yes&&yes();};$("mNo").onclick=()=>$("overlay").classList.remove("show");}
+$("connectBtn").onclick=()=>port?disconnect():connect();
+$("demoBtn").onclick=startDemo;
+$("saveBtn").onclick=()=>{send("SAVE");if(demo){markDirty(false);tape("sys","ok","saved (demo)");}};
+$("reloadBtn").onclick=()=>send("GET");
+$("blinkBtn").onclick=()=>send("BLINK");
+$("defaultsBtn").onclick=()=>confirmBox("Restore defaults?","All gestures and tuning go back to the original settings and are saved on the knob.",()=>send("DEFAULTS"));
+$("rebootBtn").onclick=()=>send("REBOOT");
+$("forgetBtn").onclick=()=>confirmBox("Forget all pairings?","Every paired PC and phone in all three bays is removed. You'll need to pair them again from their Bluetooth settings.",()=>send("FORGET"));
+
+buildMap();buildBays();buildSteps();
+if(ON_KNOB){$("connectBtn").style.display="none";$("demoBtn").style.display="none";setLink("on","Wi-Fi connected");send("GET");pollKnob();}
+tape("sys","ready",("serial" in navigator)?"plug the knob in by USB and press Connect USB":"this browser has no Web Serial — use Chrome or Edge, or try Demo");
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420" font-family="Arial, sans-serif" font-size="12">
+<rect width="680" height="420" fill="#ffffff"/>
+<g fill="#f4f1ec" stroke="#555" stroke-width="1">
+<rect x="40" y="130" width="130" height="110" rx="6"/><rect x="40" y="300" width="130" height="50" rx="6"/>
+<rect x="290" y="100" width="130" height="250" rx="6"/><rect x="510" y="100" width="130" height="150" rx="6"/>
+</g>
+<g fill="#222">
+<text x="105" y="152" text-anchor="middle" font-weight="bold" font-size="14">TP4056</text>
+<text x="160" y="184" text-anchor="end">OUT+</text><text x="160" y="214" text-anchor="end">OUT−</text>
+<text x="75" y="230" text-anchor="middle">B+</text><text x="135" y="230" text-anchor="middle">B−</text>
+<text x="105" y="335" text-anchor="middle" font-weight="bold" font-size="14">LiPo 220mAh</text>
+<text x="75" y="316" text-anchor="middle">+</text><text x="135" y="316" text-anchor="middle">−</text>
+<text x="355" y="330" text-anchor="middle" font-weight="bold" font-size="14">ESP32-C3</text>
+<text x="298" y="184">5V</text><text x="298" y="214">GND</text>
+<text x="412" y="134" text-anchor="end">GPIO3</text><text x="412" y="159" text-anchor="end">GPIO4</text>
+<text x="412" y="184" text-anchor="end">GPIO5</text><text x="412" y="209" text-anchor="end">3V3</text>
+<text x="412" y="234" text-anchor="end">GND</text>
+<text x="595" y="122" text-anchor="middle" font-weight="bold" font-size="14">HW-040</text>
+<text x="518" y="144">CLK</text><text x="518" y="169">DT</text><text x="518" y="194">SW</text>
+<text x="518" y="219">+</text><text x="518" y="242">GND</text>
+</g>
+<g fill="none" stroke-width="2.5" stroke-linecap="round">
+<path d="M75 240 V300" stroke="#E24B4A"/><path d="M135 240 V300" stroke="#555"/>
+<path d="M170 180 H290" stroke="#E24B4A"/><path d="M170 210 H290" stroke="#555"/>
+<path d="M420 130 H460 V140 H510" stroke="#1D9E75"/><path d="M420 155 H470 V165 H510" stroke="#7F77DD"/>
+<path d="M420 180 H480 V190 H510" stroke="#378ADD"/><path d="M420 205 H490 V215 H510" stroke="#EF9F27"/>
+<path d="M420 230 H495 V238 H510" stroke="#555"/>
+</g>
+</svg>

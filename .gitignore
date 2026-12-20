@@ -1,0 +1,18 @@
+# Arduino / PlatformIO build output
+build/
+.pio/
+*.bin
+*.elf
+*.map
+# Fusion / CAD temp
+*.f3d.bak
+build_log.txt
+check_log.txt
+check.py
+__pycache__/
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
